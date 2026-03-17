@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapid Go - Move Your Way</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="cyber-grid"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="logo" onclick="switchScreen('selectionScreen')">
+            <ion-icon name="flash" class="logo-icon"></ion-icon>
+            <span class="logo-text">Rapid Go</span>
+        </div>
+        <div class="nav-links" id="desktop-links">
+            <a href="javascript:void(0)" class="nav-link nav-active" onclick="switchScreen('selectionScreen')">Dashboard</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('aboutScreen')">About Us</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('contactScreen')">Contact</a>
+            <a href="javascript:void(0)" class="nav-link hidden" id="nav-rides" onclick="loadRideHistory()">My Rides</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('driverScreen')">Drive with Us</a>
+            <button class="btn-cyan" id="nav-login-btn" onclick="switchScreen('authScreen')">Log In</button>
+            <div id="nav-profile" class="hidden nav-profile" onclick="switchScreen('profileScreen')">
+                <ion-icon name="person-circle"></ion-icon>
+            </div>
+            <div id="nav-wallet" class="hidden">
+                <span class="wallet-badge" onclick="showWalletTopup()">💰 <span id="walletBadge">₹150</span></span>
+            </div>
+        </div>
+        <div class="mobile-toggle" onclick="toggleMobileMenu()">
+            <ion-icon name="menu-outline"></ion-icon>
+        </div>
+    </div>
+    <div id="mobile-menu" class="mobile-menu hidden">
+        <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('selectionScreen');toggleMobileMenu()">Dashboard</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('aboutScreen');toggleMobileMenu()">About Us</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('contactScreen');toggleMobileMenu()">Contact</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="switchScreen('driverScreen');toggleMobileMenu()">Drive with Us</a>
+        <a href="javascript:void(0)" class="nav-link hidden" id="mob-rides" onclick="loadRideHistory();toggleMobileMenu()">My Rides</a>
+        <a href="javascript:void(0)" class="nav-link text-cyan" id="mob-login" onclick="switchScreen('authScreen');toggleMobileMenu()">Log In</a>
+        <a href="javascript:void(0)" class="nav-link text-cyan hidden" id="mob-profile" onclick="switchScreen('profileScreen');toggleMobileMenu()">Profile</a>
+    </div>
+</nav>
+
+<!-- SPLASH -->
+<div id="splashScreen" class="splash-screen">
+    <div class="splash-inner">
+        <div class="splash-logo"><ion-icon name="flash"></ion-icon></div>
+        <h1 class="gradient-text-cyan splash-title">RAPID GO</h1>
+        <p class="text-white splash-subtitle">Move Your Way</p>
+        <div class="splash-dots"><span></span><span></span><span></span></div>
+    </div>
+</div>
+
+<!-- APP CONTAINER -->
+<div class="app-container">
+    <div id="weatherBar" class="weather-bar hidden"></div>
+
+    <!-- SELECTION -->
+    <div id="selectionScreen" class="screen view-centered hidden fade-in">
+        <div class="selection-wrapper">
+            <div class="selection-header">
+                <div class="sel-logo"><ion-icon name="flash"></ion-icon></div>
+                <h2 class="text-white">What do you need today?</h2>
+                <p class="text-muted">Choose a service to get started</p>
+            </div>
+            <div class="choice-grid">
+                <div class="choice-card" onclick="choseService('ride')">
+                    <div class="choice-icon cyan-glow"><ion-icon name="car-sport"></ion-icon></div>
+                    <h3 class="text-white">Book a Ride</h3>
+                    <p class="text-muted">Cars, Autos &amp; Bikes</p>
+                    <div class="choice-arrow"><ion-icon name="arrow-forward-circle"></ion-icon></div>
+                </div>
+                <div class="choice-card" onclick="choseService('parcel')">
+                    <div class="choice-icon orange-glow"><ion-icon name="cube"></ion-icon></div>
+                    <h3 class="text-white">Send a Parcel</h3>
+                    <p class="text-muted">Fast &amp; Secure Delivery</p>
+                    <div class="choice-arrow orange"><ion-icon name="arrow-forward-circle"></ion-icon></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOME DASHBOARD -->
+    <div id="homeScreen" class="screen hidden fade-in-up">
+        <div class="home-layout">
+            <div class="map-panel">
+                <div class="map-tip-bar">
+                    <ion-icon name="information-circle-outline"></ion-icon>
+                    Click map to set Pickup → Drop, or type in the fields
+                    <div style="margin-left:auto;display:flex;gap:5px;" id="mapLayerBtns">
+                        <button class="map-layer-btn active" onclick="setMapLayer('normal',this)" title="Normal">🗺</button>
+                        <button class="map-layer-btn" onclick="setMapLayer('satellite',this)" title="Satellite">🛰</button>
+                        <button class="map-layer-btn" onclick="setMapLayer('street',this)" title="Street">🏙</button>
+                    </div>
+                </div>
+                <div id="map"></div>
+            </div>
+            <div class="booking-panel glass-card">
+                <div class="brand-row">
+                    <ion-icon name="flash" class="text-cyan" style="font-size:1.6rem;"></ion-icon>
+                    <span style="font-size:1.3rem;font-weight:800;letter-spacing:-.5px;">Rapid Go</span>
+                </div>
+                <div class="widget-tabs mt-3">
+                    <button class="w-tab active" id="tab-ride" onclick="switchMainTab('ride',this)">
+                        <ion-icon name="car-sport"></ion-icon> Ride
+                    </button>
+                    <button class="w-tab" id="tab-parcel" onclick="switchMainTab('parcel',this)">
+                        <ion-icon name="cube"></ion-icon> Parcel
+                    </button>
+                </div>
+                <!-- RIDE FORM -->
+                <form id="bookRideForm" onsubmit="handleSearch(event,'ride')" class="widget-form" autocomplete="off">
+                    <div class="loc-input-wrap mt-3">
+                        <div class="input-modern">
+                            <ion-icon name="radio-button-on" style="color:var(--cyan);font-size:.9rem;flex-shrink:0;"></ion-icon>
+                            <input type="text" id="r_origin" placeholder="Pickup location" required autocomplete="off"
+                                oninput="debounceSuggest(this.value,'pickup')"
+                                onblur="setTimeout(()=>hideSuggestions('pickup'),200)">
+                            <span class="curr-loc" onclick="getCurrentLocation()" title="Use my location">
+                                <ion-icon name="locate"></ion-icon>
+                            </span>
+                        </div>
+                        <div id="pickup-suggestions" class="suggestions-dropdown hidden"></div>
+                    </div>
+                    <div class="route-connector">
+                        <div class="rc-dot"></div><div class="rc-line"></div><div class="rc-dot dest"></div>
+                    </div>
+                    <div class="loc-input-wrap">
+                        <div class="input-modern">
+                            <ion-icon name="location" style="color:#EE0979;font-size:1rem;flex-shrink:0;"></ion-icon>
+                            <input type="text" id="r_dest" placeholder="Drop location" required autocomplete="off"
+                                oninput="debounceSuggest(this.value,'drop')"
+                                onblur="setTimeout(()=>hideSuggestions('drop'),200)">
+                        </div>
+                        <div id="drop-suggestions" class="suggestions-dropdown hidden"></div>
+                    </div>
+                    <div class="input-modern mt-3">
+                        <ion-icon name="calendar" style="color:#fff;flex-shrink:0;"></ion-icon>
+                        <input type="date" id="r_date" required>
+                    </div>
+                    <div id="distPreview" class="dist-preview hidden">
+                        <ion-icon name="navigate"></ion-icon>
+                        <span id="distText"></span>
+                    </div>
+                    <div class="toggle-row mt-3">
+                        <label class="toggle-pill">
+                            <input type="checkbox" id="womenOnlyCheck" onchange="toggleWomenOnly()">
+                            <span>&#9792; Women drivers</span>
+                        </label>
+                        <label class="toggle-pill">
+                            <input type="checkbox" id="scheduleCheck" onchange="toggleSchedule()">
+                            <span>&#9200; Schedule</span>
+                        </label>
+                    </div>
+                    <div id="scheduleTimeBox" class="input-modern mt-2 hidden">
+                        <ion-icon name="time-outline" class="text-muted"></ion-icon>
+                        <input type="datetime-local" onchange="setScheduledTime(this.value)" style="background:transparent;border:none;outline:none;color:#fff;font-family:inherit;width:100%;">
+                    </div>
+                    <button type="submit" class="btn-cyan-lg w-100 mt-3 glow-effect">
+                        <ion-icon name="search" style="vertical-align:middle;margin-right:5px;"></ion-icon>Find Rides
+                    </button>
+                </form>
+                <!-- PARCEL FORM -->
+                <form id="sendParcelForm" onsubmit="handleSearch(event,'parcel')" class="widget-form hidden" autocomplete="off">
+                    <div class="input-modern mt-3">
+                        <ion-icon name="cube" style="color:var(--orange);flex-shrink:0;"></ion-icon>
+                        <input type="text" id="p_item" placeholder="What are you sending?" required>
+                    </div>
+                    <div class="loc-input-wrap mt-3">
+                        <div class="input-modern">
+                            <ion-icon name="radio-button-on" style="color:var(--cyan);font-size:.9rem;flex-shrink:0;"></ion-icon>
+                            <input type="text" id="p_origin" placeholder="Sender location" required autocomplete="off"
+                                oninput="debounceSuggest(this.value,'p_pickup')"
+                                onblur="setTimeout(()=>hideSuggestions('p_pickup'),200)">
+                        </div>
+                        <div id="p_pickup-suggestions" class="suggestions-dropdown hidden"></div>
+                    </div>
+                    <div class="route-connector">
+                        <div class="rc-dot"></div><div class="rc-line"></div><div class="rc-dot dest"></div>
+                    </div>
+                    <div class="loc-input-wrap">
+                        <div class="input-modern">
+                            <ion-icon name="location" style="color:#EE0979;font-size:1rem;flex-shrink:0;"></ion-icon>
+                            <input type="text" id="p_dest" placeholder="Receiver location" required autocomplete="off"
+                                oninput="debounceSuggest(this.value,'p_drop')"
+                                onblur="setTimeout(()=>hideSuggestions('p_drop'),200)">
+                        </div>
+                        <div id="p_drop-suggestions" class="suggestions-dropdown hidden"></div>
+                    </div>
+                    <div id="parcelDistPreview" class="dist-preview hidden">
+                        <ion-icon name="navigate"></ion-icon>
+                        <span id="parcelDistText"></span>
+                    </div>
+                    <button type="submit" class="btn-orange-lg w-100 mt-3 glow-effect-orange">
+                        <ion-icon name="search" style="vertical-align:middle;margin-right:5px;"></ion-icon>Find Couriers
+                    </button>
+                </form>
+                <div class="stats-row mt-3">
+                    <div class="stat-pill"><ion-icon name="car"></ion-icon> 10M+ Rides</div>
+                    <div class="stat-pill"><ion-icon name="shield-checkmark"></ion-icon> 100% Safe</div>
+                    <div class="stat-pill"><ion-icon name="cube"></ion-icon> 2M+ Parcels</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultsScreen" class="screen hidden fade-in" style="padding-top:4px;">
+        <button class="btn-text mb-2" onclick="switchScreen('homeScreen')">
+            <ion-icon name="chevron-back"></ion-icon> Modify Search
+        </button>
+        <div class="results-header glass-card mx-auto mb-3 results-max-width text-center">
+            <h2 id="resTitle" class="gradient-text-cyan">Available Rides</h2>
+            <div class="route-display mt-2">
+                <ion-icon name="radio-button-on" style="color:var(--cyan);"></ion-icon>
+                <span id="resOrigin" class="fw-bold text-white"></span>
+                <ion-icon name="arrow-forward" class="text-cyan"></ion-icon>
+                <span id="resDest" class="fw-bold text-white"></span>
+                <ion-icon name="location" style="color:#EE0979;"></ion-icon>
+            </div>
+            <div id="resDist" class="dist-badge mt-2"></div>
+        </div>
+        <div class="filters-row mb-3 mx-auto results-max-width">
+            <button class="filter-pill active" id="filter-rec" onclick="setSort('rec')">Recommended</button>
+            <button class="filter-pill" id="filter-low" onclick="setSort('low')">Lowest Price</button>
+            <button class="filter-pill" id="filter-fast" onclick="setSort('fast')">Fastest</button>
+            <button class="filter-pill share-pill" onclick="shareFareEstimate()">
+                <ion-icon name="share-social" style="vertical-align:middle;margin-right:4px;font-size:.9rem;"></ion-icon>Share
+            </button>
+        </div>
+        <div id="listContainer" class="list-container mx-auto results-max-width" style="padding-bottom:24px;"></div>
+    </div>
+
+    <!-- BOOKING DETAILS -->
+    <div id="bookingDetailsScreen" class="screen view-centered hidden fade-in">
+        <div class="glass-card dialog-box">
+            <button class="btn-text mb-3" onclick="switchScreen('resultsScreen')">
+                <ion-icon name="chevron-back"></ion-icon> Back
+            </button>
+            <h2 class="mb-3">Booking Details</h2>
+            <div class="summary-pill mb-4">
+                <div class="d-flex align-center gap-3">
+                    <div class="icon-circle" id="detIconBox"><ion-icon name="car" id="detIcon"></ion-icon></div>
+                    <div>
+                        <div id="detService" class="fw-bold font-size-lg"></div>
+                        <div id="detRoute" class="text-muted font-size-sm"></div>
+                    </div>
+                </div>
+                <div class="price-tag" id="detPrice"></div>
+            </div>
+            <form onsubmit="handleProceedToPayment(event)">
+                <h4 class="section-label">YOUR DETAILS</h4>
+                <div class="input-modern mt-2">
+                    <ion-icon name="person" class="text-muted"></ion-icon>
+                    <input type="text" id="bdName" placeholder="Full Name" required>
+                </div>
+                <div class="input-modern mt-3">
+                    <ion-icon name="call" class="text-muted"></ion-icon>
+                    <input type="tel" id="bdPhone" placeholder="Mobile Number (10 digits)" pattern="[0-9]{10}" required>
+                </div>
+                <div class="input-modern mt-3 hidden" id="bdItemBox">
+                    <ion-icon name="cube" class="text-muted"></ion-icon>
+                    <input type="text" id="bdItem" placeholder="Item Details">
+                </div>
+                <h4 class="section-label mt-4">PROMO CODE</h4>
+                <div class="d-flex gap-2 mt-2">
+                    <div class="input-modern flex-1">
+                        <ion-icon name="pricetag" class="text-muted"></ion-icon>
+                        <input type="text" id="promoInput" placeholder="Enter promo code" style="text-transform:uppercase;">
+                    </div>
+                    <button type="button" class="btn-cyan" style="padding:0 16px;border-radius:13px;flex-shrink:0;" onclick="applyPromo()">Apply</button>
+                </div>
+                <div id="promoFeedback" class="hidden mt-2"></div>
+                <h4 class="section-label mt-4">PAYMENT METHOD</h4>
+                <div class="payment-grid mt-2">
+                    <label class="pay-card">
+                        <input type="radio" name="payType" value="before" checked>
+                        <div class="pay-card-inner"><ion-icon name="card"></ion-icon><span>Pay Now</span></div>
+                    </label>
+                    <label class="pay-card">
+                        <input type="radio" name="payType" value="after">
+                        <div class="pay-card-inner"><ion-icon name="cash"></ion-icon><span>Cash</span></div>
+                    </label>
+                    <label class="pay-card">
+                        <input type="radio" name="payType" value="wallet">
+                        <div class="pay-card-inner"><ion-icon name="wallet"></ion-icon><span>Wallet<span id="walletPayBal" class="wallet-pay-bal"></span></span></div>
+                    </label>
+                </div>
+                <button type="submit" class="btn-cyan-lg w-100 mt-4 glow-effect">Confirm Booking</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PAYMENT GATEWAY -->
+    <div id="gatewayScreen" class="screen view-centered hidden fade-in">
+        <div class="glass-card dialog-box">
+            <button class="btn-text mb-3" onclick="switchScreen('bookingDetailsScreen')">
+                <ion-icon name="chevron-back"></ion-icon> Edit Details
+            </button>
+            <div class="text-center mb-4">
+                <div class="secure-badge mx-auto"><ion-icon name="lock-closed"></ion-icon> Secure Checkout</div>
+                <h2 class="mt-3">Complete Payment</h2>
+                <div class="gateway-amount mt-2" id="gateAmount"></div>
+            </div>
+            <form id="cardForm" onsubmit="processCardPayment(event)">
+                <div class="input-modern">
+                    <ion-icon name="card-outline" class="text-muted"></ion-icon>
+                    <input type="text" placeholder="Card Number (16 Digits)" required pattern="[0-9]{16}" maxlength="16" inputmode="numeric">
+                </div>
+                <div class="d-flex gap-3 mt-3">
+                    <div class="input-modern" style="flex:1;"><input type="text" placeholder="MM/YY" required maxlength="5"></div>
+                    <div class="input-modern" style="flex:1;">
+                        <ion-icon name="keypad-outline" class="text-muted"></ion-icon>
+                        <input type="password" placeholder="CVV" required maxlength="3" inputmode="numeric">
+                    </div>
+                </div>
+                <div class="input-modern mt-3">
+                    <ion-icon name="person-outline" class="text-muted"></ion-icon>
+                    <input type="text" placeholder="Name on Card" required>
+                </div>
+                <button type="submit" id="payFinalBtn" class="btn-cyan-lg w-100 mt-4 glow-effect">Pay Securely</button>
+                <div id="payLoader" class="loader-box hidden mt-4 text-center">
+                    <div class="spinner"></div>
+                    <p class="mt-2 fw-bold text-cyan">Processing Payment...</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SUCCESS / LIVE TRACKING -->
+    <div id="successScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card dialog-box text-center dialog-max-lg mx-auto" style="padding-bottom:30px;">
+            <div class="success-icon mx-auto scale-in"><ion-icon name="checkmark-done"></ion-icon></div>
+            <h1 class="gradient-text-cyan mt-3">Booking Confirmed!</h1>
+            <p class="text-muted mt-2" id="succMsg"></p>
+            <div class="receipt-box text-left mt-3 mx-auto">
+                <div class="d-flex justify-between mb-2 border-b pb-2">
+                    <span class="text-muted font-size-sm">BOOKING ID</span>
+                    <span class="fw-bold font-size-sm">#RG-<span id="succId"></span></span>
+                </div>
+                <div class="d-flex justify-between mb-2 border-b pb-2">
+                    <span class="text-muted font-size-sm">SERVICE</span>
+                    <span class="fw-bold text-white font-size-sm" id="succService"></span>
+                </div>
+                <div class="d-flex justify-between mb-2 border-b pb-2">
+                    <span class="text-muted font-size-sm">PAYMENT</span>
+                    <span class="status-badge" id="succStatus"></span>
+                </div>
+                <div class="mt-2">
+                    <div class="text-muted font-size-xs">ROUTE</div>
+                    <div class="fw-bold text-white mt-1 font-size-sm" id="succRoute"></div>
+                </div>
+            </div>
+            <!-- Live Tracking Map -->
+            <div id="trackingMap"></div>
+            <div id="etaCountdownBar" class="hidden"></div>
+            <div id="scheduleNotice" class="schedule-notice hidden"></div>
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn-outline-cyan" style="flex:1;padding:10px;" onclick="openChat()">
+                    <ion-icon name="chatbubbles" style="vertical-align:middle;margin-right:5px;"></ion-icon> Chat Driver
+                </button>
+                <button class="btn-outline-cyan" style="flex:1;padding:10px;" onclick="switchScreen('selectionScreen')">
+                    <ion-icon name="home" style="vertical-align:middle;margin-right:5px;"></ion-icon> Dashboard
+                </button>
+            </div>
+            <button class="btn-text w-100 mt-3 text-center justify-center" style="color:#FFD700;font-size:.85rem;" onclick="openRatingModal()">⭐ Rate this ride</button>
+            <button class="sos-btn w-100 mt-2" onclick="triggerSOS()">
+                <ion-icon name="warning"></ion-icon> SOS Emergency
+            </button>
+        </div>
+    </div>
+
+    <!-- RIDE HISTORY -->
+    <div id="rideHistoryScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card mx-auto screen-inner-box">
+            <div class="screen-topbar">
+                <button class="btn-text" onclick="switchScreen('profileScreen')">
+                    <ion-icon name="chevron-back"></ion-icon> Back
+                </button>
+                <h2 class="text-white">My Rides</h2>
+                <div style="width:60px;"></div>
+            </div>
+            <div id="rideHistoryList">
+                <div class="text-center text-muted" style="padding:40px 0;">
+                    <ion-icon name="time-outline" style="font-size:3rem;display:block;margin-bottom:10px;opacity:.4;"></ion-icon>
+                    Loading your rides...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAYMENT METHODS -->
+    <div id="paymentMethodsScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card mx-auto screen-inner-box">
+            <div class="screen-topbar">
+                <button class="btn-text" onclick="switchScreen('profileScreen')">
+                    <ion-icon name="chevron-back"></ion-icon> Back
+                </button>
+                <h2 class="text-white">Payment Methods</h2>
+                <div style="width:60px;"></div>
+            </div>
+
+            <!-- Saved Cards -->
+            <div id="savedCardsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+            <!-- Add UPI Section -->
+            <div class="pm-section mt-3">
+                <div class="pm-section-header" onclick="togglePMSection('upiSection')">
+                    <div class="d-flex align-center gap-2">
+                        <ion-icon name="phone-portrait" style="color:var(--cyan);font-size:1.4rem;"></ion-icon>
+                        <span class="fw-bold">Add UPI / PhonePe / GPay</span>
+                    </div>
+                    <ion-icon name="chevron-down-outline" id="upiChevron" style="color:var(--muted);transition:.3s;"></ion-icon>
+                </div>
+                <div id="upiSection" class="pm-form hidden">
+                    <div class="input-modern mt-2">
+                        <ion-icon name="at-outline" class="text-muted"></ion-icon>
+                        <input type="text" id="upiId" placeholder="Enter UPI ID (e.g. name@upi)" style="text-transform:lowercase;">
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <div class="upi-preset" onclick="setUPIPreset('phonepe')">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/PhonePe_Logo.png/200px-PhonePe_Logo.png" alt="PhonePe" onerror="this.style.display='none';this.nextSibling.style.display='flex'">
+                            <span style="display:none">📱 PhonePe</span>
+                        </div>
+                        <div class="upi-preset" onclick="setUPIPreset('gpay')">📱 GPay</div>
+                        <div class="upi-preset" onclick="setUPIPreset('paytm')">📱 Paytm</div>
+                        <div class="upi-preset" onclick="setUPIPreset('bhim')">📱 BHIM</div>
+                    </div>
+                    <button class="btn-cyan-lg mt-3 w-100" onclick="saveUPI()" style="padding:11px 0;font-size:.9rem;">
+                        <ion-icon name="checkmark-circle"></ion-icon> Verify &amp; Save UPI
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Debit/Credit Card Section -->
+            <div class="pm-section mt-3">
+                <div class="pm-section-header" onclick="togglePMSection('cardSection')">
+                    <div class="d-flex align-center gap-2">
+                        <ion-icon name="card" style="color:var(--cyan);font-size:1.4rem;"></ion-icon>
+                        <span class="fw-bold">Add Debit / Credit Card</span>
+                    </div>
+                    <ion-icon name="chevron-down-outline" id="cardChevron" style="color:var(--muted);transition:.3s;"></ion-icon>
+                </div>
+                <div id="cardSection" class="pm-form hidden">
+                    <div class="input-modern mt-2">
+                        <ion-icon name="card-outline" class="text-muted"></ion-icon>
+                        <input type="text" id="pmCardNum" placeholder="Card Number (16 digits)" maxlength="19" inputmode="numeric" oninput="formatCardNum(this)">
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <div class="input-modern flex-1">
+                            <input type="text" id="pmCardExp" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)">
+                        </div>
+                        <div class="input-modern flex-1">
+                            <ion-icon name="lock-closed-outline" class="text-muted"></ion-icon>
+                            <input type="password" id="pmCardCvv" placeholder="CVV" maxlength="3" inputmode="numeric">
+                        </div>
+                    </div>
+                    <div class="input-modern mt-2">
+                        <ion-icon name="person-outline" class="text-muted"></ion-icon>
+                        <input type="text" id="pmCardName" placeholder="Name on Card">
+                    </div>
+                    <div class="d-flex align-center gap-2 mt-2">
+                        <input type="checkbox" id="pmSetDefault" style="accent-color:var(--cyan);width:15px;height:15px;cursor:pointer;">
+                        <label for="pmSetDefault" class="text-muted font-size-sm" style="cursor:pointer;">Set as default payment method</label>
+                    </div>
+                    <button class="btn-cyan-lg mt-3 w-100" onclick="saveCard()" style="padding:11px 0;font-size:.9rem;">
+                        <ion-icon name="shield-checkmark"></ion-icon> Save Card Securely
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Wallet Section -->
+            <div class="pm-section mt-3">
+                <div class="pm-section-header" onclick="togglePMSection('walletSection')">
+                    <div class="d-flex align-center gap-2">
+                        <ion-icon name="wallet" style="color:var(--cyan);font-size:1.4rem;"></ion-icon>
+                        <span class="fw-bold">Rapid Go Wallet</span>
+                    </div>
+                    <span class="text-cyan fw-bold font-size-sm" id="pmWalletBal">₹150</span>
+                </div>
+                <div id="walletSection" class="pm-form hidden">
+                    <p class="text-muted font-size-sm mt-2">Add money to your wallet for instant checkout with no OTP needed.</p>
+                    <div class="topup-amounts mt-2">
+                        <button class="topup-btn" onclick="topUpWallet(100)">+₹100</button>
+                        <button class="topup-btn" onclick="topUpWallet(200)">+₹200</button>
+                        <button class="topup-btn" onclick="topUpWallet(500)">+₹500</button>
+                        <button class="topup-btn" onclick="topUpWallet(1000)">+₹1000</button>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-muted font-size-xs text-center mt-4">🔒 256-bit SSL encrypted. Your payment info is safe.</p>
+        </div>
+    </div>
+
+    <!-- RATE RIDE MODAL -->
+    <div id="ratingModal" class="full-overlay hidden">
+        <div class="glass-card text-center modal-card">
+            <ion-icon name="star" style="font-size:2.5rem;color:#FFD700;display:block;margin-bottom:8px;"></ion-icon>
+            <h3 class="text-white mb-1">Rate Your Ride</h3>
+            <p class="text-muted mb-3 font-size-sm" id="ratingRideInfo">Booking #RG-00000</p>
+            <div class="d-flex justify-center gap-2 mb-4" style="font-size:2.4rem;cursor:pointer;">
+                <span onclick="setRating(1)" class="star-btn">☆</span>
+                <span onclick="setRating(2)" class="star-btn">☆</span>
+                <span onclick="setRating(3)" class="star-btn">☆</span>
+                <span onclick="setRating(4)" class="star-btn">☆</span>
+                <span onclick="setRating(5)" class="star-btn">☆</span>
+            </div>
+            <div class="input-modern mb-3">
+                <ion-icon name="chatbubble-outline" class="text-muted"></ion-icon>
+                <input type="text" id="ratingComment" placeholder="Add a comment (optional)">
+            </div>
+            <button class="btn-cyan-lg w-100 glow-effect" onclick="submitRating()">Submit Rating</button>
+            <button class="btn-text w-100 mt-3 text-center justify-center" onclick="document.getElementById('ratingModal').classList.add('hidden')">Skip</button>
+        </div>
+    </div>
+
+    <!-- AUTH -->
+    <div id="authScreen" class="screen view-centered hidden fade-in">
+        <div class="glass-card dialog-box text-center dialog-max-sm">
+            <ion-icon name="flash" class="mb-3" style="font-size:2.5rem;color:var(--cyan);"></ion-icon>
+            <h2 class="mb-1" id="authTitle">Welcome Back</h2>
+            <p class="text-muted mb-4" id="authSubtitle">Enter your details to continue.</p>
+            <div class="auth-tabs-modern mb-4">
+                <button class="a-tab active" id="tabLogin" onclick="switchAuthMode('login')">Log In</button>
+                <button class="a-tab" id="tabSignup" onclick="switchAuthMode('signup')">Sign Up</button>
+            </div>
+            <form onsubmit="handleAuth(event)">
+                <div class="input-modern mb-3 hidden" id="nameFieldBox">
+                    <ion-icon name="person" class="text-muted"></ion-icon>
+                    <input type="text" id="authName" placeholder="Full Name">
+                </div>
+                <div class="input-modern">
+                    <ion-icon name="mail" class="text-muted"></ion-icon>
+                    <input type="email" id="authEmail" placeholder="Email Address" required>
+                </div>
+                <div class="input-modern mt-3">
+                    <ion-icon name="lock-closed" class="text-muted"></ion-icon>
+                    <input type="password" placeholder="Password" required>
+                </div>
+                <button type="submit" id="authSubmitBtn" class="btn-cyan-lg w-100 mt-4 glow-effect">Log In</button>
+                <div class="text-center mt-3">
+                    <button type="button" class="btn-text font-size-sm" style="color:var(--cyan);opacity:.8;" onclick="handleForgotPassword()">Forgot Password?</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DRIVER ENROLL -->
+    <div id="driverScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card dialog-box mx-auto dialog-max-lg">
+            <div class="text-center mb-4">
+                <ion-icon name="car-sport" class="text-orange" style="font-size:3rem;"></ion-icon>
+                <h2 class="mt-2 text-white">Drive with Rapid Go</h2>
+                <p class="text-muted">Earn on your schedule. Submit E-KYC to get verified.</p>
+            </div>
+            <form id="driverForm" onsubmit="handleDriverEnroll(event)">
+                <h4 class="section-label mb-2">PERSONAL DETAILS</h4>
+                <div class="input-modern mb-3">
+                    <ion-icon name="person-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="drvName" placeholder="Full Name (as per Aadhaar)" required>
+                </div>
+                <div class="d-flex gap-3 mb-3 driver-row">
+                    <div class="input-modern flex-1">
+                        <ion-icon name="mail-outline" class="text-muted"></ion-icon>
+                        <input type="email" id="drvEmail" placeholder="Email Address" required>
+                    </div>
+                    <div class="input-modern flex-1">
+                        <ion-icon name="call-outline" class="text-muted"></ion-icon>
+                        <input type="tel" id="drvPhone" placeholder="Mobile No." required pattern="[0-9]{10}" inputmode="numeric">
+                    </div>
+                </div>
+                <div class="input-modern mb-3">
+                    <ion-icon name="home-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="drvAddress" placeholder="Full Address (City, State)" required>
+                </div>
+                <h4 class="section-label mt-3 mb-2">KYC VERIFICATION</h4>
+                <div class="input-modern mb-3">
+                    <ion-icon name="card-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="drvAadhaar" placeholder="Aadhaar Number (12 Digits)" required pattern="[0-9]{12}" maxlength="12" inputmode="numeric">
+                </div>
+                <div class="input-modern mb-3">
+                    <ion-icon name="document-text-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="drvLicense" placeholder="Driving License Number" required>
+                </div>
+                <div class="input-modern mb-3">
+                    <ion-icon name="car-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="drvVehicle" placeholder="Vehicle Number (e.g. AP37AB1234)" required>
+                </div>
+                <div class="upload-zone mb-3">
+                    <ion-icon name="cloud-upload" style="font-size:1.8rem;color:var(--cyan);display:block;margin-bottom:6px;"></ion-icon>
+                    <p class="text-muted font-size-sm mb-2">Upload Driving License Photo (JPG/PNG max 2MB)</p>
+                    <input type="file" id="drvLicenseFile" accept="image/*" required style="color:#ccc;font-size:.82rem;width:100%;cursor:pointer;">
+                </div>
+                <div class="d-flex align-center gap-2 mb-4">
+                    <input type="checkbox" id="ekycCheck" required style="width:18px;height:18px;flex-shrink:0;accent-color:var(--cyan);">
+                    <label for="ekycCheck" class="text-muted font-size-sm">I authorize Rapid Go to perform E-KYC verification and agree to the <span style="color:var(--cyan);">Terms of Service</span>.</label>
+                </div>
+                <button type="submit" class="btn-orange-lg w-100 glow-effect-orange">Submit for Review</button>
+            </form>
+            <div id="driverStatusView" class="hidden text-center mt-4">
+                <ion-icon name="checkmark-circle" class="text-cyan mb-2" style="font-size:4rem;"></ion-icon>
+                <h3 class="text-white mt-2">Application Submitted!</h3>
+                <p class="text-muted mt-2 line-height-lg">Your profile is under review. Our team will verify your documents within 24–48 hours. We'll get in touch via the email you provided.</p>
+                <div class="mt-4" style="background:rgba(0,242,254,.06);border:1px solid rgba(0,242,254,.15);border-radius:14px;padding:16px;text-align:left;">
+                    <p class="font-size-sm text-muted"><ion-icon name="time-outline" style="vertical-align:middle;color:var(--cyan);"></ion-icon> &nbsp;Verification: 24–48 hours</p>
+                    <p class="font-size-sm text-muted mt-2"><ion-icon name="mail-outline" style="vertical-align:middle;color:var(--cyan);"></ion-icon> &nbsp;Check your email for updates</p>
+                    <p class="font-size-sm text-muted mt-2"><ion-icon name="call-outline" style="vertical-align:middle;color:var(--cyan);"></ion-icon> &nbsp;Support: 1800-RAPID-GO</p>
+                </div>
+                <button class="btn-outline-cyan w-100 mt-4" onclick="switchScreen('selectionScreen')">Return to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="aboutScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card dialog-box mx-auto dialog-max-xl">
+            <div class="screen-topbar">
+                <button class="btn-text" onclick="switchScreen('selectionScreen')">
+                    <ion-icon name="chevron-back"></ion-icon> Back
+                </button>
+                <h2 class="gradient-text-cyan">About Rapid Go</h2>
+                <div style="width:60px;"></div>
+            </div>
+            <p class="line-height-lg text-white mb-4">Rapid Go is your premium urban mobility and logistics partner. Whether you need a luxury car, an agile auto, a quick bike, or a fast courier — Rapid Go delivers an unparalleled experience built for India.</p>
+            <div class="about-grid">
+                <div class="about-card">
+                    <ion-icon name="shield-checkmark" style="font-size:2rem;color:var(--cyan);margin-bottom:10px;"></ion-icon>
+                    <h4 class="text-white mb-1">100% Safe</h4>
+                    <p class="text-muted font-size-sm">Verified drivers, real-time SOS, and safety scores on every ride.</p>
+                </div>
+                <div class="about-card">
+                    <ion-icon name="flash" style="font-size:2rem;color:var(--cyan);margin-bottom:10px;"></ion-icon>
+                    <h4 class="text-white mb-1">Lightning Fast</h4>
+                    <p class="text-muted font-size-sm">Pickups in under 3 minutes. No waiting, just moving.</p>
+                </div>
+                <div class="about-card">
+                    <ion-icon name="wallet" style="font-size:2rem;color:var(--cyan);margin-bottom:10px;"></ion-icon>
+                    <h4 class="text-white mb-1">Fair Pricing</h4>
+                    <p class="text-muted font-size-sm">Transparent fares, promo codes, and wallet cashbacks.</p>
+                </div>
+                <div class="about-card">
+                    <ion-icon name="person" style="font-size:2rem;color:var(--cyan);margin-bottom:10px;"></ion-icon>
+                    <h4 class="text-white mb-1">Women Safety</h4>
+                    <p class="text-muted font-size-sm">Dedicated women-driver rides for female passengers.</p>
+                </div>
+            </div>
+            <div class="mt-4" style="background:rgba(0,242,254,.05);border:1px solid rgba(0,242,254,.12);border-radius:14px;padding:18px;">
+                <h4 class="text-cyan mb-2">Our Numbers</h4>
+                <div class="d-flex gap-3" style="flex-wrap:wrap;">
+                    <div class="stat-pill"><ion-icon name="car"></ion-icon> 10M+ Rides</div>
+                    <div class="stat-pill"><ion-icon name="people"></ion-icon> 5M+ Users</div>
+                    <div class="stat-pill"><ion-icon name="cube"></ion-icon> 2M+ Parcels</div>
+                    <div class="stat-pill"><ion-icon name="location"></ion-icon> 50+ Cities</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTACT -->
+    <div id="contactScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card dialog-box mx-auto dialog-max-md">
+            <div class="screen-topbar">
+                <button class="btn-text" onclick="switchScreen('selectionScreen')">
+                    <ion-icon name="chevron-back"></ion-icon> Back
+                </button>
+                <h2 class="text-white">Get in Touch</h2>
+                <div style="width:60px;"></div>
+            </div>
+            <p class="text-muted mb-4 text-center">Our support team is available 24/7.</p>
+            <form onsubmit="submitContact(event)">
+                <div class="input-modern">
+                    <ion-icon name="person-outline" class="text-muted"></ion-icon>
+                    <input type="text" id="ctName" placeholder="Your Name" required>
+                </div>
+                <div class="input-modern mt-3">
+                    <ion-icon name="mail-outline" class="text-muted"></ion-icon>
+                    <input type="email" id="ctEmail" placeholder="Email Address" required>
+                </div>
+                <div class="input-modern mt-3">
+                    <ion-icon name="chatbubble-outline" class="text-muted" style="align-self:flex-start;margin-top:3px;"></ion-icon>
+                    <textarea id="ctMsg" placeholder="How can we help?" rows="4" style="background:transparent;border:none;outline:none;color:#fff;width:100%;font-family:inherit;resize:none;" required></textarea>
+                </div>
+                <button type="submit" class="btn-cyan-lg w-100 mt-4 glow-effect">Send Message</button>
+            </form>
+            <div class="mt-4" style="display:flex;gap:14px;flex-wrap:wrap;">
+                <div class="input-modern flex-1" style="cursor:default;">
+                    <ion-icon name="call" class="text-cyan"></ion-icon>
+                    <span class="ml-2 font-size-sm">1800-RAPID-GO</span>
+                </div>
+                <div class="input-modern flex-1" style="cursor:default;">
+                    <ion-icon name="mail" class="text-cyan"></ion-icon>
+                    <span class="ml-2 font-size-sm">support@rapidgo.app</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="profileScreen" class="screen view-top hidden fade-in">
+        <div class="glass-card dialog-box mx-auto dialog-max-sm">
+            <div class="screen-topbar">
+                <button class="btn-text" onclick="switchScreen('selectionScreen')">
+                    <ion-icon name="chevron-back"></ion-icon> Back
+                </button>
+                <h2 class="text-white">My Profile</h2>
+                <div style="width:60px;"></div>
+            </div>
+            <div class="text-center mb-3">
+                <div style="position:relative;display:inline-block;">
+                    <ion-icon name="person-circle" class="text-cyan" style="font-size:5rem;"></ion-icon>
+                    <div style="position:absolute;bottom:4px;right:0;background:var(--cyan);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;">
+                        <ion-icon name="checkmark" style="color:#000;font-size:.7rem;"></ion-icon>
+                    </div>
+                </div>
+                <h2 id="profName" class="mt-2 mb-1">User Name</h2>
+                <p id="profEmail" class="text-muted">user@example.com</p>
+                <div class="wallet-row mt-3" onclick="showWalletTopup()">
+                    <ion-icon name="wallet" class="text-cyan"></ion-icon>
+                    <span class="text-muted">Wallet Balance:</span>
+                    <span class="text-cyan fw-bold" id="profWallet">₹150</span>
+                    <span class="topup-hint">Top Up +</span>
+                </div>
+                <div class="ref-row mt-2">
+                    <span class="text-muted">Referral:</span>
+                    <span id="profReferral" class="text-cyan fw-bold ref-code" onclick="copyReferral()">—</span>
+                    <ion-icon name="copy-outline" style="color:var(--cyan);font-size:.9rem;cursor:pointer;" onclick="copyReferral()"></ion-icon>
+                </div>
+            </div>
+            <div class="text-left">
+                <div class="input-modern mb-2 pointer-hover" onclick="loadRideHistory()">
+                    <ion-icon name="time" class="text-cyan"></ion-icon><span class="ml-2 flex-1">Ride History</span><ion-icon name="chevron-forward"></ion-icon>
+                </div>
+                <div class="input-modern mb-2 pointer-hover" onclick="switchScreen('paymentMethodsScreen')">
+                    <ion-icon name="card" class="text-cyan"></ion-icon><span class="ml-2 flex-1">Payment Methods</span><ion-icon name="chevron-forward"></ion-icon>
+                </div>
+                <div class="input-modern mb-2 pointer-hover" onclick="toggleTheme()">
+                    <ion-icon name="contrast-outline" class="text-cyan" id="themeIcon"></ion-icon>
+                    <span class="ml-2 flex-1" id="themeLabel">Switch to Light Mode</span>
+                    <ion-icon name="chevron-forward"></ion-icon>
+                </div>
+                <div class="input-modern mb-3 pointer-hover" onclick="switchScreen('contactScreen')">
+                    <ion-icon name="help-circle" class="text-cyan"></ion-icon><span class="ml-2 flex-1">Help &amp; Support</span><ion-icon name="chevron-forward"></ion-icon>
+                </div>
+            </div>
+            <button class="btn-outline-cyan w-100" onclick="logoutUser()">Log Out</button>
+        </div>
+    </div>
+
+</div><!-- end app-container -->
+
+<!-- Search Overlay -->
+<div id="searchOverlay" class="full-overlay hidden">
+    <div class="radar-box">
+        <div class="radar"></div>
+        <ion-icon name="location" class="radar-icon"></ion-icon>
+    </div>
+    <h3 class="mt-4 text-cyan w-blur" id="searchOverlayText">Calculating best routes...</h3>
+</div>
+
+<!-- CHAT MODAL -->
+<div id="chatModal" class="full-overlay hidden" style="align-items:flex-end;">
+    <div class="chat-box">
+        <div class="chat-header">
+            <div class="d-flex align-center gap-2">
+                <ion-icon name="person-circle" style="font-size:2.2rem;color:var(--cyan);"></ion-icon>
+                <div>
+                    <div class="fw-bold text-white" style="font-size:.95rem;">Your Driver</div>
+                    <div style="font-size:.72rem;color:#00FF88;">● Online · En route</div>
+                </div>
+            </div>
+            <button onclick="closeChat()" class="close-btn">✕</button>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Type a message…" onkeypress="chatKeypress(event)">
+            <button onclick="sendChatMsg()" class="chat-send-btn"><ion-icon name="send"></ion-icon></button>
+        </div>
+    </div>
+</div>
+
+<!-- WALLET TOPUP -->
+<div id="walletTopupModal" class="full-overlay hidden">
+    <div class="glass-card text-center modal-card">
+        <ion-icon name="wallet" style="font-size:2.5rem;color:var(--cyan);display:block;margin-bottom:8px;"></ion-icon>
+        <h3 class="text-white mb-1">Rapid Go Wallet</h3>
+        <p class="text-muted font-size-sm mb-1">Current Balance: <span class="text-cyan fw-bold" id="walletModalBal">₹150</span></p>
+        <p class="text-muted font-size-xs mb-3">Add money for instant checkout</p>
+        <div class="topup-amounts">
+            <button class="topup-btn" onclick="topUpWallet(100)">+₹100</button>
+            <button class="topup-btn" onclick="topUpWallet(200)">+₹200</button>
+            <button class="topup-btn" onclick="topUpWallet(500)">+₹500</button>
+            <button class="topup-btn" onclick="topUpWallet(1000)">+₹1000</button>
+        </div>
+        <button class="btn-text w-100 mt-4 text-center justify-center" onclick="closeWalletTopup()">Close</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
